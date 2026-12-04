@@ -15,15 +15,31 @@ class FedexDocument(models.Model):
 
     name = fields.Char(required=True, default="New", index=True)
     doc_type_id = fields.Many2one("fedex.document.type", required=True, index=True, ondelete="restrict")
+    doc_scope = fields.Selection(related="doc_type_id.scope", string="Document Scope")
     project_id = fields.Many2one("fedex.project", index=True, ondelete="restrict")
     partner_id = fields.Many2one("res.partner", index=True, ondelete="restrict")
     member_id = fields.Many2one("fedex.project.member", index=True, ondelete="cascade")
     file = fields.Binary(attachment=True, required=True)
     filename = fields.Char(required=True)
+    preview_kind = fields.Selection(
+        [("none", "File"), ("pdf", "PDF"), ("image", "Image")],
+        compute="_compute_preview_kind",
+    )
     version = fields.Integer(default=1, required=True)
     active = fields.Boolean(default=True, index=True)
     uploaded_by = fields.Many2one("res.users", default=lambda self: self.env.user, readonly=True)
     upload_date = fields.Datetime(default=fields.Datetime.now, readonly=True)
+
+    @api.depends("filename")
+    def _compute_preview_kind(self):
+        for rec in self:
+            name = (rec.filename or "").strip().lower()
+            if name.endswith(".pdf"):
+                rec.preview_kind = "pdf"
+            elif name.endswith((".png", ".jpg", ".jpeg", ".gif", ".webp")):
+                rec.preview_kind = "image"
+            else:
+                rec.preview_kind = "none"
 
     @api.depends("name", "filename", "version")
     def _compute_display_name(self):
@@ -34,6 +50,29 @@ class FedexDocument(models.Model):
     def _onchange_filename(self):
         if self.filename and (not self.name or self.name == "New"):
             self.name = self.filename
+
+    @api.onchange("doc_type_id")
+    def _onchange_doc_type_id(self):
+        scope = self.doc_type_id.scope
+        if scope == "person":
+            self.project_id = False
+            self.member_id = False
+        elif scope == "project":
+            self.partner_id = False
+            self.member_id = False
+        elif scope == "engagement":
+            if self.member_id:
+                self.project_id = self.member_id.project_id
+                self.partner_id = self.member_id.partner_id
+            else:
+                self.project_id = False
+                self.partner_id = False
+
+    @api.onchange("member_id")
+    def _onchange_member_id(self):
+        if self.member_id and self.doc_type_id.scope == "engagement":
+            self.project_id = self.member_id.project_id
+            self.partner_id = self.member_id.partner_id
 
     @api.model
     def _repository_config(self):
@@ -95,11 +134,24 @@ class FedexDocument(models.Model):
         return records
 
     def write(self, vals):
-        for rec in self:
-            if any(key in vals for key in ("file", "filename", "doc_type_id", "project_id", "partner_id", "member_id")):
-                merged = {"file": vals.get("file", rec.file), "filename": vals.get("filename", rec.filename), "doc_type_id": vals.get("doc_type_id", rec.doc_type_id.id), "project_id": vals.get("project_id", rec.project_id.id), "partner_id": vals.get("partner_id", rec.partner_id.id), "member_id": vals.get("member_id", rec.member_id.id)}
-                self._validate_file(merged)
-                self._prepare_owner(merged)
+        vals = dict(vals)
+        if any(key in vals for key in ("file", "filename", "doc_type_id", "project_id", "partner_id", "member_id")):
+            for rec in self:
+                merged = {
+                    "file": vals.get("file", rec.file),
+                    "filename": vals.get("filename", rec.filename),
+                    "doc_type_id": vals.get("doc_type_id", rec.doc_type_id.id),
+                    "project_id": vals.get("project_id", rec.project_id.id),
+                    "partner_id": vals.get("partner_id", rec.partner_id.id),
+                    "member_id": vals.get("member_id", rec.member_id.id),
+                }
+                if "file" in vals or "filename" in vals:
+                    self._validate_file(merged)
+                prepared = self._prepare_owner(merged)
+                if len(self) == 1:
+                    for key in ("project_id", "partner_id", "member_id"):
+                        if key in prepared and key not in vals and prepared[key] != merged.get(key):
+                            vals[key] = prepared[key]
         result = super().write(vals)
         if set(vals) & {"active", "doc_type_id", "project_id", "partner_id", "member_id"}:
             self.env["fedex.document.requirement"]._sync_requirements(self)
@@ -216,8 +268,12 @@ class FedexDocumentRequirement(models.Model):
                     if profile_ok:
                         desired[(dt.id, f"member:{member.id}")] = {"doc_type_id": dt.id, "member_id": member.id, "project_id": member.project_id.id, "partner_id": member.partner_id.id, "owner_key": f"member:{member.id}"}
 
-        keys = list({key for _, key in desired}) or ["__none__"]
-        current = self.search([("owner_key", "in", keys)])
+        keys = (
+            {f"partner:{p.id}" for p in partners}
+            | {f"project:{p.id}" for p in projects}
+            | {f"member:{m.id}" for m in members}
+        )
+        current = self.with_context(active_test=False).search([("owner_key", "in", list(keys) or ["__none__"])])
         by_key = {(rec.doc_type_id.id, rec.owner_key): rec for rec in current}
         for key, vals in desired.items():
             rec = by_key.get(key)
@@ -248,4 +304,17 @@ class FedexDocumentRequirement(models.Model):
 
     def action_upload(self):
         self.ensure_one()
-        return {"type": "ir.actions.act_window", "name": "Upload Document", "res_model": "fedex.document", "view_mode": "form", "target": "new", "context": {"default_doc_type_id": self.doc_type_id.id, "default_project_id": self.project_id.id, "default_partner_id": self.partner_id.id, "default_member_id": self.member_id.id, "default_filename": self.doc_type_id.name}}
+        return {
+            "type": "ir.actions.act_window",
+            "name": "Upload Document",
+            "res_model": "fedex.document",
+            "view_mode": "form",
+            "target": "new",
+            "context": {
+                "default_doc_type_id": self.doc_type_id.id,
+                "default_project_id": self.project_id.id,
+                "default_partner_id": self.partner_id.id,
+                "default_member_id": self.member_id.id,
+                "default_name": self.doc_type_id.name,
+            },
+        }

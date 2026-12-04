@@ -12,15 +12,22 @@ class ResPartner(models.Model):
     _inherit = "res.partner"
 
     person_type_display = fields.Char(compute="_compute_person_type_display", store=True, index=True)
-    is_student = fields.Boolean(compute="_compute_person_type_display")
-    is_faculty = fields.Boolean(compute="_compute_person_type_display")
-    is_staff = fields.Boolean(compute="_compute_person_type_display")
+    is_student = fields.Boolean(compute="_compute_person_type_display", store=True, index=True)
+    is_faculty = fields.Boolean(compute="_compute_person_type_display", store=True, index=True)
+    is_staff = fields.Boolean(compute="_compute_person_type_display", store=True, index=True)
     student_profile_ids = fields.One2many("fedex.student", "partner_id")
     faculty_profile_ids = fields.One2many("fedex.faculty", "partner_id")
     staff_profile_ids = fields.One2many("fedex.staff", "partner_id")
     project_member_ids = fields.One2many("fedex.project.member", "partner_id")
 
-    @api.depends("student_profile_ids.active", "faculty_profile_ids.active", "staff_profile_ids.active")
+    @api.depends(
+        "student_profile_ids",
+        "student_profile_ids.active",
+        "faculty_profile_ids",
+        "faculty_profile_ids.active",
+        "staff_profile_ids",
+        "staff_profile_ids.active",
+    )
     def _compute_person_type_display(self):
         for rec in self:
             labels = []

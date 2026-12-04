@@ -40,7 +40,7 @@
 <menuitem id="menu_internship" parent="menu_reports" name="Internship Information" action="action_internship"/>
 <menuitem id="menu_import" parent="menu_fedex_root" name="Import" action="action_import_wizard" groups="fedex_repository.group_repository_manager,fedex_repository.group_administrator" sequence="50"/>
 <menuitem id="menu_config" parent="menu_fedex_root" name="Configuration" groups="fedex_repository.group_repository_manager,fedex_repository.group_administrator" sequence="90"/>
-<record id="action_fedex_settings" model="ir.actions.act_window"><field name="name">Repository Settings</field><field name="res_model">res.config.settings</field><field name="view_mode">form</field><field name="target">inline</field></record>
+<record id="action_fedex_settings" model="ir.actions.act_window"><field name="name">Repository Settings</field><field name="res_model">res.config.settings</field><field name="view_mode">form</field><field name="target">inline</field><field name="context">{'module': 'fedex_repository', 'bin_size': False}</field></record>
 <menuitem id="menu_settings" parent="menu_config" name="Repository Settings" action="action_fedex_settings"/><menuitem id="menu_centres" parent="menu_config" name="Centres" action="action_centres"/>
 <menuitem id="menu_institutions" parent="menu_config" name="Institutions" action="action_institutions"/>
 <menuitem id="menu_departments" parent="menu_config" name="Departments" action="action_departments"/>

@@ -40,9 +40,9 @@ class FedexImportWizard(models.TransientModel):
     _name = "fedex.import.wizard"
     _description = "FedEx Import Wizard"
 
-    entity = fields.Selection([(k, k.replace("_", " ").title()) for k in ENTITY_MODELS], required=True)
-    file = fields.Binary(required=True, attachment=False)
-    filename = fields.Char(required=True)
+    entity = fields.Selection([(k, k.replace("_", " ").title()) for k in ENTITY_MODELS], default="students", required=True)
+    file = fields.Binary(attachment=False)
+    filename = fields.Char()
     create_missing_lookups = fields.Boolean(string="Create missing lookup values")
     import_mode = fields.Selection([("skip", "Skip duplicates"), ("update", "Update existing")], default="skip", required=True)
     preview_line_ids = fields.One2many("fedex.import.preview", "wizard_id")
@@ -182,6 +182,8 @@ class FedexImportWizard(models.TransientModel):
 
     def action_validate(self):
         self.ensure_one()
+        if not self.file or not self.filename:
+            raise UserError("Please upload a CSV or XLSX file before validating.")
         self.preview_line_ids.unlink()
         rows = self._rows()
         if not rows:
@@ -220,6 +222,8 @@ class FedexImportWizard(models.TransientModel):
 
     def action_import(self):
         self.ensure_one()
+        if not self.file or not self.filename:
+            raise UserError("Please upload a CSV or XLSX file before importing.")
         rows = self._rows()
         model = self.env[ENTITY_MODELS[self.entity]]
         # One transaction per entity: the method runs as one entity transaction in Odoo's request transaction.
@@ -239,6 +243,8 @@ class FedexImportWizard(models.TransientModel):
 
     def action_download_template(self):
         self.ensure_one()
+        if not self.entity:
+            raise UserError("Please select an entity first.")
         return {"type": "ir.actions.act_url", "url": "/fedex_repository/import/template/%s" % self.entity, "target": "self"}
 
 

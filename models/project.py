@@ -111,6 +111,11 @@ class FedexProject(models.Model):
             if rec.state == "completed" and not rec.actual_end_date:
                 raise ValidationError("Actual end date is required when a project is completed.")
 
+    @api.onchange("state")
+    def _onchange_state_completed(self):
+        if self.state == "completed" and not self.actual_end_date:
+            self.actual_end_date = date.today()
+
     def action_mark_completed(self):
         self.write({"state": "completed", "actual_end_date": date.today()})
         return True
@@ -138,10 +143,10 @@ class FedexProject(models.Model):
             "overdue_milestones": self.env["fedex.milestone"].search_count([("state", "=", "overdue"), ("project_id.active", "=", True)]),
             "students": self.env["fedex.student"].search_count([]),
             "active_interns": self.env["fedex.project.member"].search_count([("state", "=", "active"), ("is_internship", "=", True)]),
-            "by_status": [{"state": (r.get("state") or "Undefined"), "id_count": r.get("id_count", r.get("state_count", r.get("id", 0)))} for r in Project.read_group(active_domain, ["id:count"], ["state"])],
-            "by_category": [{"category_ids": (r["category_ids"][1] if isinstance(r.get("category_ids"), (list, tuple)) and len(r["category_ids"]) > 1 else "Uncategorised"), "id_count": r.get("id_count", r.get("category_ids_count", r.get("id", 0)))} for r in Project.read_group(active_domain, ["id:count"], ["category_ids"])],
-            "by_vertical": [{"vertical": r.get("vertical") or "unassigned", "id_count": r.get("id_count", r.get("vertical_count", r.get("id", 0)))} for r in Project.read_group(active_domain, ["id:count"], ["vertical"])],
-            "by_type": [{"type_id": (r.get("type_id") and r["type_id"][1] or "Unassigned"), "id_count": r.get("id_count", r.get("type_id_count", r.get("id", 0)))} for r in Project.read_group(active_domain, ["id:count"], ["type_id"])],
+            "by_status": [{"state": (r.get("state") or "Undefined"), "id_count": r.get("id_count") or r.get("state_count") or r.get("__count") or 0} for r in Project.read_group(active_domain, ["id:count"], ["state"])],
+            "by_category": [{"category_ids": (r["category_ids"][1] if isinstance(r.get("category_ids"), (list, tuple)) and len(r["category_ids"]) > 1 else "Uncategorised"), "id_count": r.get("id_count") or r.get("category_ids_count") or r.get("__count") or 0} for r in Project.read_group(active_domain, ["id:count"], ["category_ids"])],
+            "by_vertical": [{"vertical": r.get("vertical") or "unassigned", "id_count": r.get("id_count") or r.get("vertical_count") or r.get("__count") or 0} for r in Project.read_group(active_domain, ["id:count"], ["vertical"])],
+            "by_type": [{"type_id": (r.get("type_id") and r["type_id"][1] or "Unassigned"), "id_count": r.get("id_count") or r.get("type_id_count") or r.get("__count") or 0} for r in Project.read_group(active_domain, ["id:count"], ["type_id"])],
             "recent": [{
                 "id": p.id,
                 "code": p.code,
@@ -190,7 +195,7 @@ class FedexProjectMember(models.Model):
     state = fields.Selection([("active", "Active"), ("completed", "Completed"), ("dropped", "Dropped")], default="active", required=True, index=True)
     certificate_issued = fields.Boolean()
     person_type_display = fields.Char(related="partner_id.person_type_display", store=True, index=True)
-    project_state = fields.Selection(related="project_id.state", store=True)
+    project_state = fields.Selection(related="project_id.state", string="Project Status", store=True)
     is_internship = fields.Boolean(related="project_id.is_internship", store=True, index=True)
     centre_id = fields.Many2one(related="project_id.centre_id", store=True, index=True)
     document_ids = fields.One2many("fedex.document", "member_id", domain=[("active", "=", True)])

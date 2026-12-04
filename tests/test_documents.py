@@ -74,10 +74,34 @@ class TestFedexDocuments(TransactionCase):
         req = self.Req.search([("doc_type_id", "=", dtype.id), ("member_id", "=", member.id)], limit=1)
         doc = self.Doc.create({"doc_type_id": dtype.id, "member_id": member.id, "filename": "x.txt", "file": base64.b64encode(b"x")})
         req._sync_requirements(member)
-        dtype.applies_to_type_ids = [(5, 0, 0)]
+        dtype.applies_to_type_ids = [(6, 0, [self.env.ref("fedex_repository.type_full").id])]
         self.Req._sync_requirements(member)
         self.assertFalse(req.active)
         dtype.applies_to_type_ids = [(4, self.env.ref("fedex_repository.type_summer").id)]
         self.Req._sync_requirements(member)
         self.assertTrue(req.active)
         self.assertEqual(self.Req.search_count([("doc_type_id", "=", dtype.id), ("owner_key", "=", req.owner_key)]), 1)
+
+    def test_preview_kind_and_views_have_no_python_str_methods(self):
+        student = self._student("preview")
+        dtype = self.DocType.search([("scope", "=", "person")], limit=1)
+        doc = self.Doc.create({"doc_type_id": dtype.id, "partner_id": student.partner_id.id, "filename": "Brief.PDF", "file": base64.b64encode(b"%PDF-1.4")})
+        self.assertEqual(doc.preview_kind, "pdf")
+        doc.write({"filename": "Avatar.JPEG"})
+        self.assertEqual(doc.preview_kind, "image")
+        doc.write({"filename": "notes.txt"})
+        self.assertEqual(doc.preview_kind, "none")
+
+        doc_view = self.env.ref("fedex_repository.view_document_form").get_combined_arch()
+        self.assertNotIn(".lower(", doc_view)
+        self.assertNotIn(".endswith(", doc_view)
+
+        proj_view = self.env.ref("fedex_repository.view_project_form").get_combined_arch()
+        self.assertEqual(proj_view.count('name="member_ids"'), 1)
+
+    def test_add_member_wizard_available_partners(self):
+        student = self._student("wizard")
+        project, _ = self._project(student)
+        intern = self.Role.search([("name", "=", "Intern")], limit=1)
+        wizard = self.env["fedex.add.member.wizard"].create({"project_id": project.id, "role_id": intern.id})
+        self.assertIn(student.partner_id, wizard.available_partner_ids)

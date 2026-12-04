@@ -59,7 +59,7 @@ class FedexStudent(_FedexProfileMixin, models.Model):
     institution_id = fields.Many2one("fedex.institution", required=True, index=True)
     department_id = fields.Many2one("fedex.department", index=True)
     year_of_study = fields.Integer()
-    grading_scale = fields.Selection([("cgpa10", "CGPA / 10"), ("percentage", "Percentage")], required=True)
+    grading_scale = fields.Selection([("cgpa10", "CGPA / 10"), ("percentage", "Percentage")], default="cgpa10", required=True)
     cgpa = fields.Float()
     technical_skill_ids = fields.Many2many("fedex.skill", "fedex_student_technical_skill_rel", "student_id", "skill_id", domain=[("skill_type", "=", "technical")])
     soft_skill_ids = fields.Many2many("fedex.skill", "fedex_student_soft_skill_rel", "student_id", "skill_id", domain=[("skill_type", "=", "soft")])
@@ -114,7 +114,7 @@ class FedexStudent(_FedexProfileMixin, models.Model):
             return [("partner_id", "not in", partner_ids)]
         return []
 
-    @api.constrains("email")
+    @api.constrains("partner_id", "email")
     def _unique_student_email(self):
         for rec in self:
             if rec.email:
@@ -143,6 +143,10 @@ class FedexStudent(_FedexProfileMixin, models.Model):
     def action_open_projects(self):
         self.ensure_one()
         return {"type": "ir.actions.act_window", "name": "Projects", "res_model": "fedex.project", "view_mode": "list,kanban,form", "domain": [("member_ids.partner_id", "=", self.partner_id.id)]}
+
+    def action_open_documents(self):
+        self.ensure_one()
+        return {"type": "ir.actions.act_window", "name": "Document Requirements", "res_model": "fedex.document.requirement", "view_mode": "list,form", "domain": [("partner_id", "=", self.partner_id.id), ("active", "=", True)]}
 
 
 class FedexFaculty(_FedexProfileMixin, models.Model):

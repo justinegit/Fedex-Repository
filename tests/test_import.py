@@ -20,3 +20,9 @@ class TestFedexImport(TransactionCase):
         wizard = self.env["fedex.import.wizard"].create({"entity": "students", "filename": "students.csv", "file": base64.b64encode(content.encode())})
         wizard.action_validate()
         self.assertEqual(wizard.preview_line_ids.status, "error")
+
+    def test_download_template_without_file(self):
+        wizard = self.env["fedex.import.wizard"].create({"entity": "students"})
+        action = wizard.action_download_template()
+        self.assertEqual(action["type"], "ir.actions.act_url")
+        self.assertIn("/fedex_repository/import/template/students", action["url"])

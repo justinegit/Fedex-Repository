@@ -159,7 +159,7 @@ class FedexDocument(models.Model):
 
     def action_replace(self):
         self.ensure_one()
-        return {"type": "ir.actions.act_window", "name": "Replace File", "res_model": "fedex.document.replace.wizard", "view_mode": "form", "target": "new", "context": {"default_document_id": self.id}}
+        return {"type": "ir.actions.act_window", "name": "Replace File", "res_model": "fedex.document.replace.wizard", "view_mode": "form", "views": [[False, "form"]], "target": "new", "context": {"default_document_id": self.id}}
 
     def action_download(self):
         self.ensure_one()
@@ -309,6 +309,7 @@ class FedexDocumentRequirement(models.Model):
             "name": "Upload Document",
             "res_model": "fedex.document",
             "view_mode": "form",
+            "views": [[False, "form"]],
             "target": "new",
             "context": {
                 "default_doc_type_id": self.doc_type_id.id,

@@ -127,7 +127,7 @@ class FedexProject(models.Model):
 
     def action_add_members(self):
         self.ensure_one()
-        return {"type": "ir.actions.act_window", "name": "Add Members", "res_model": "fedex.add.member.wizard", "view_mode": "form", "target": "new", "context": {"default_project_id": self.id}}
+        return {"type": "ir.actions.act_window", "name": "Add Members", "res_model": "fedex.add.member.wizard", "view_mode": "form", "views": [[False, "form"]], "target": "new", "context": {"default_project_id": self.id}}
 
     def action_upload_document(self):
         self.ensure_one()
@@ -140,6 +140,7 @@ class FedexProject(models.Model):
             "name": "Upload Project Document",
             "res_model": "fedex.document",
             "view_mode": "form",
+            "views": [[False, "form"]],
             "target": "new",
             "context": ctx,
         }
@@ -151,6 +152,7 @@ class FedexProject(models.Model):
             "name": "New Code Repository",
             "res_model": "fedex.code.repo",
             "view_mode": "form",
+            "views": [[False, "form"]],
             "target": "current",
             "context": {"default_project_id": self.id},
         }

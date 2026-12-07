@@ -33,4 +33,4 @@ class FedexDocumentReplaceWizard(models.TransientModel):
             old.project_id.message_post(body=note)
         if old.partner_id:
             old.partner_id.message_post(body=note)
-        return {"type": "ir.actions.act_window", "res_model": "fedex.document", "res_id": new.id, "view_mode": "form"}
+        return {"type": "ir.actions.act_window", "res_model": "fedex.document", "res_id": new.id, "view_mode": "form", "views": [[False, "form"]]}

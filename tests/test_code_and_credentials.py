@@ -100,3 +100,25 @@ class TestFedexCodeAndCredentials(TransactionCase):
         self.assertTrue(student.user_id)
         self.assertEqual(student.login_state, "active")
         self.assertTrue(student.user_id.has_group("fedex_repository.group_student"))
+
+    def test_python_act_window_actions_include_views(self):
+        student = self._make_student("actions")
+        project = self.env["fedex.project"].create({
+            "name": "Action Views Project",
+            "centre_id": self.centre.id,
+            "type_id": self.proj_type.id,
+        })
+        actions = [
+            project.action_add_members(),
+            project.action_upload_document(),
+            project.action_add_code_repo(),
+            student.action_create_user_account(),
+            student.action_upload_document(),
+            student.action_open_projects(),
+            student.action_open_documents(),
+            student.partner_id.action_open_student_profiles(),
+        ]
+        for act in actions:
+            self.assertEqual(act.get("type"), "ir.actions.act_window")
+            self.assertIsInstance(act.get("views"), list)
+            self.assertTrue(len(act["views"]) >= 1)

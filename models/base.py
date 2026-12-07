@@ -47,7 +47,7 @@ class ResPartner(models.Model):
         profile = self.env[model].search([("partner_id", "=", self.id)], limit=1)
         if not profile:
             return False
-        return {"type": "ir.actions.act_window", "res_model": model, "res_id": profile.id, "view_mode": "form"}
+        return {"type": "ir.actions.act_window", "res_model": model, "res_id": profile.id, "view_mode": "form", "views": [[False, "form"]]}
 
     def action_open_student_profiles(self):
         return self._open_profile("fedex.student")

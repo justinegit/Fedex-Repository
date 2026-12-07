@@ -218,7 +218,7 @@ class FedexImportWizard(models.TransientModel):
             self.error_report = base64.b64encode(output.getvalue().encode())
             self.error_report_filename = "fedex_import_errors.csv"
         self.state = "preview"
-        return {"type": "ir.actions.act_window", "res_model": self._name, "res_id": self.id, "view_mode": "form", "target": "new"}
+        return {"type": "ir.actions.act_window", "res_model": self._name, "res_id": self.id, "view_mode": "form", "views": [[False, "form"]], "target": "new"}
 
     def action_import(self):
         self.ensure_one()

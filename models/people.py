@@ -38,6 +38,7 @@ class FedexProfileMixin(models.AbstractModel):
             "name": "Manage Login Credentials",
             "res_model": "fedex.create.user.wizard",
             "view_mode": "form",
+            "views": [[False, "form"]],
             "target": "new",
             "context": {
                 "default_partner_id": self.partner_id.id,
@@ -62,6 +63,7 @@ class FedexProfileMixin(models.AbstractModel):
             "name": "Upload Person Document",
             "res_model": "fedex.document",
             "view_mode": "form",
+            "views": [[False, "form"]],
             "target": "new",
             "context": ctx,
         }
@@ -213,11 +215,11 @@ class FedexStudent(FedexProfileMixin, models.Model):
 
     def action_open_projects(self):
         self.ensure_one()
-        return {"type": "ir.actions.act_window", "name": "Projects", "res_model": "fedex.project", "view_mode": "list,kanban,form", "domain": [("member_ids.partner_id", "=", self.partner_id.id)]}
+        return {"type": "ir.actions.act_window", "name": "Projects", "res_model": "fedex.project", "view_mode": "list,kanban,form", "views": [[False, "list"], [False, "kanban"], [False, "form"]], "domain": [("member_ids.partner_id", "=", self.partner_id.id)]}
 
     def action_open_documents(self):
         self.ensure_one()
-        return {"type": "ir.actions.act_window", "name": "Document Requirements", "res_model": "fedex.document.requirement", "view_mode": "list,form", "domain": [("partner_id", "=", self.partner_id.id), ("active", "=", True)]}
+        return {"type": "ir.actions.act_window", "name": "Document Requirements", "res_model": "fedex.document.requirement", "view_mode": "list,form", "views": [[False, "list"], [False, "form"]], "domain": [("partner_id", "=", self.partner_id.id), ("active", "=", True)]}
 
 
 class FedexFaculty(FedexProfileMixin, models.Model):
@@ -275,7 +277,7 @@ class FedexFaculty(FedexProfileMixin, models.Model):
 
     def action_open_projects(self):
         self.ensure_one()
-        return {"type": "ir.actions.act_window", "name": "Projects", "res_model": "fedex.project", "view_mode": "list,kanban,form", "domain": ["|", ("supervisor_id", "=", self.id), ("member_ids.partner_id", "=", self.partner_id.id)]}
+        return {"type": "ir.actions.act_window", "name": "Projects", "res_model": "fedex.project", "view_mode": "list,kanban,form", "views": [[False, "list"], [False, "kanban"], [False, "form"]], "domain": ["|", ("supervisor_id", "=", self.id), ("member_ids.partner_id", "=", self.partner_id.id)]}
 
 
 class FedexStaff(FedexProfileMixin, models.Model):

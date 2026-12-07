@@ -7,7 +7,7 @@
       <xpath expr="//field[@name='type_id']" position="after">
         <field name="vertical"/>
       </xpath>
-      <xpath expr="//page[@name='team']//field[@name='role_id']" position="after">
+      <xpath expr="//page[@name='team']//field[@name='partner_id']" position="after">
         <field name="association_type"/>
       </xpath>
       <xpath expr="//notebook" position="inside">

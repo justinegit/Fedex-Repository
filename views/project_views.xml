@@ -33,7 +33,6 @@
           <field name="start_date"/>
           <field name="expected_end_date"/>
           <field name="state" widget="badge" decoration-info="state == 'active'" decoration-success="state == 'completed'" decoration-danger="state == 'dropped'"/>
-          <field name="certificate_issued"/>
         </list>
       </field>
     </record>
@@ -56,17 +55,17 @@
                 <field name="expected_end_date"/>
                 <field name="actual_end_date"/>
                 <field name="state"/>
-                <field name="certificate_issued"/>
               </group>
             </group>
             <notebook>
               <page string="Documents">
-                <field name="requirement_ids">
-                  <list create="0" delete="0" edit="0">
+                <field name="document_ids" readonly="1">
+                  <list>
+                    <field name="name"/>
                     <field name="doc_type_id"/>
-                    <field name="state" widget="badge" decoration-danger="state == 'missing'" decoration-success="state == 'uploaded'"/>
-                    <field name="document_id"/>
-                    <button name="action_upload" type="object" string="Upload" icon="fa-upload" invisible="state != 'missing'"/>
+                    <field name="filename"/>
+                    <field name="version" widget="badge"/>
+                    <button name="action_download" type="object" string="Download" icon="fa-download"/>
                   </list>
                 </field>
               </page>
@@ -138,10 +137,17 @@
     </record>
     <record id="action_project_documents" model="ir.actions.act_window">
       <field name="name">Project Documents</field>
-      <field name="res_model">fedex.document.requirement</field>
+      <field name="res_model">fedex.document</field>
       <field name="view_mode">list,form</field>
       <field name="domain">[('project_id','=',active_id),('active','=',True)]</field>
-      <field name="search_view_id" ref="view_requirement_search"/>
+      <field name="context">{'default_project_id': active_id}</field>
+    </record>
+    <record id="action_project_code_repos" model="ir.actions.act_window">
+      <field name="name">Code Repositories</field>
+      <field name="res_model">fedex.code.repo</field>
+      <field name="view_mode">list,form</field>
+      <field name="domain">[('project_id','=',active_id)]</field>
+      <field name="context">{'default_project_id': active_id}</field>
     </record>
     <record id="action_project_milestones" model="ir.actions.act_window">
       <field name="name">Project Milestones</field>
@@ -168,7 +174,6 @@
           <filter name="active" string="Active" domain="[('active','=',True)]"/>
           <filter name="in_progress" string="In Progress" domain="[('state','=','in_progress')]"/>
           <filter name="nearing" string="Nearing Completion" domain="[('is_nearing_completion','=',True)]"/>
-          <filter name="missing" string="Missing Documents" domain="[('missing_doc_count','>',0)]"/>
           <group expand="0" string="Group By">
             <filter name="group_by_state" string="State" context="{'group_by':'state'}"/>
             <filter name="group_by_centre" string="Centre" context="{'group_by':'centre_id'}"/>
@@ -193,7 +198,6 @@
           <field name="priority" widget="priority"/>
           <field name="progress" widget="progressbar"/>
           <field name="days_remaining"/>
-          <field name="missing_doc_count"/>
         </list>
       </field>
     </record>
@@ -210,7 +214,6 @@
           <field name="centre_id"/>
           <field name="supervisor_id"/>
           <field name="progress"/>
-          <field name="missing_doc_count"/>
           <templates>
             <t t-name="card">
               <div class="oe_kanban_card p-3">
@@ -222,9 +225,6 @@
                 <div class="small text-muted mt-1 text-truncate"><field name="centre_id"/></div>
                 <div class="mt-2"><field name="supervisor_id" widget="many2one_avatar"/></div>
                 <div class="mt-2"><field name="progress" widget="progressbar"/></div>
-                <div t-if="record.missing_doc_count.raw_value" class="text-danger small fw-semibold mt-2">
-                  <i class="fa fa-exclamation-circle me-1"/>Missing: <field name="missing_doc_count"/> doc(s)
-                </div>
               </div>
             </t>
           </templates>
@@ -248,7 +248,10 @@
                 <field name="member_count" widget="statinfo" string="Members"/>
               </button>
               <button class="oe_stat_button" type="action" name="%(action_project_documents)d" icon="fa-file-text-o">
-                <field name="missing_doc_count" widget="statinfo" string="Missing Docs"/>
+                <field name="document_count" widget="statinfo" string="Documents"/>
+              </button>
+              <button class="oe_stat_button" type="action" name="%(action_project_code_repos)d" icon="fa-code-fork">
+                <field name="code_repo_count" widget="statinfo" string="Code Repos"/>
               </button>
               <button class="oe_stat_button" type="action" name="%(action_project_milestones)d" icon="fa-flag-checkered">
                 <field name="milestone_count" widget="statinfo" string="Milestones"/>
@@ -285,23 +288,43 @@
                 <field name="member_ids">
                   <list editable="bottom">
                     <field name="partner_id" widget="many2one_avatar" domain="['|', '|', ('is_student', '=', True), ('is_faculty', '=', True), ('is_staff', '=', True)]"/>
-                    <field name="role_id"/>
+                    <field name="role_id" column_invisible="1"/>
                     <field name="start_date"/>
                     <field name="expected_end_date"/>
                     <field name="actual_end_date" optional="show"/>
                     <field name="state" widget="badge" decoration-info="state == 'active'" decoration-success="state == 'completed'" decoration-danger="state == 'dropped'"/>
-                    <field name="certificate_issued"/>
                   </list>
                 </field>
               </page>
               <page string="Documents" name="documents">
-                <field name="requirement_ids" domain="[('active','=',True)]">
+                <div class="mb-2" invisible="not id">
+                  <button name="action_upload_document" type="object" string="Upload Document" icon="fa-upload" class="btn-primary"/>
+                </div>
+                <field name="document_ids" domain="[('active','=',True)]" context="{'default_project_id': id}">
                   <list create="0" delete="0" edit="0">
+                    <field name="name"/>
                     <field name="doc_type_id"/>
-                    <field name="partner_id" widget="many2one_avatar"/>
-                    <field name="state" widget="badge" decoration-danger="state == 'missing'" decoration-success="state == 'uploaded'"/>
-                    <field name="document_id"/>
-                    <button name="action_upload" type="object" string="Upload" icon="fa-upload" invisible="state != 'missing'"/>
+                    <field name="filename"/>
+                    <field name="version" widget="badge"/>
+                    <field name="uploaded_by" widget="many2one_avatar_user"/>
+                    <field name="upload_date"/>
+                    <button name="action_download" type="object" string="Download" icon="fa-download"/>
+                  </list>
+                </field>
+              </page>
+              <page string="Code Repository" name="code_repositories">
+                <div class="mb-2" invisible="not id">
+                  <button name="action_add_code_repo" type="object" string="Add / Upload Code Repository" icon="fa-code-fork" class="btn-primary"/>
+                </div>
+                <field name="code_repo_ids" context="{'default_project_id': id}">
+                  <list create="0" edit="0">
+                    <field name="name"/>
+                    <field name="source_type" widget="badge" decoration-info="source_type == 'git'" decoration-primary="source_type == 'zip'"/>
+                    <field name="branch"/>
+                    <field name="file_count"/>
+                    <field name="total_size_kb" string="Size (KB)"/>
+                    <field name="last_synced"/>
+                    <button name="action_download_zip" type="object" string="Download ZIP" icon="fa-download" invisible="file_count == 0"/>
                   </list>
                 </field>
               </page>

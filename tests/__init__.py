@@ -1,5 +1,6 @@
 from . import test_alerts
 from . import test_automation_contract
+from . import test_code_and_credentials
 from . import test_constraints
 from . import test_dashboard_search
 from . import test_documents

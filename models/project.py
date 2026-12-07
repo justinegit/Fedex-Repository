@@ -33,6 +33,9 @@ class FedexProject(models.Model):
     member_count = fields.Integer(compute="_compute_stats", store=True)
     milestone_done_count = fields.Integer(compute="_compute_stats", store=True)
     milestone_count = fields.Integer(compute="_compute_stats", store=True)
+    document_count = fields.Integer(compute="_compute_stats", store=True)
+    code_repo_ids = fields.One2many("fedex.code.repo", "project_id", string="Code Repositories")
+    code_repo_count = fields.Integer(compute="_compute_stats", store=True)
     days_remaining = fields.Integer(compute="_compute_days", store=True)
     is_nearing_completion = fields.Boolean(compute="_compute_days", store=True, index=True)
     missing_doc_count = fields.Integer(compute="_compute_missing", store=True)
@@ -75,12 +78,14 @@ class FedexProject(models.Model):
             if not rec.milestone_ids:
                 rec.progress_manual = max(0.0, min(100.0, rec.progress))
 
-    @api.depends("member_ids", "milestone_ids", "milestone_ids.done")
+    @api.depends("member_ids", "milestone_ids", "milestone_ids.done", "document_ids", "document_ids.active", "code_repo_ids")
     def _compute_stats(self):
         for rec in self:
             rec.member_count = len(rec.member_ids)
             rec.milestone_count = len(rec.milestone_ids)
             rec.milestone_done_count = len(rec.milestone_ids.filtered("done"))
+            rec.document_count = len(rec.document_ids.filtered("active"))
+            rec.code_repo_count = len(rec.code_repo_ids)
 
     @api.depends("expected_end_date", "state")
     def _compute_days(self):
@@ -123,6 +128,32 @@ class FedexProject(models.Model):
     def action_add_members(self):
         self.ensure_one()
         return {"type": "ir.actions.act_window", "name": "Add Members", "res_model": "fedex.add.member.wizard", "view_mode": "form", "target": "new", "context": {"default_project_id": self.id}}
+
+    def action_upload_document(self):
+        self.ensure_one()
+        default_doc_type = self.env["fedex.document.type"].search([("scope", "=", "project"), ("active", "=", True)], limit=1)
+        ctx = {"default_project_id": self.id}
+        if default_doc_type:
+            ctx["default_doc_type_id"] = default_doc_type.id
+        return {
+            "type": "ir.actions.act_window",
+            "name": "Upload Project Document",
+            "res_model": "fedex.document",
+            "view_mode": "form",
+            "target": "new",
+            "context": ctx,
+        }
+
+    def action_add_code_repo(self):
+        self.ensure_one()
+        return {
+            "type": "ir.actions.act_window",
+            "name": "New Code Repository",
+            "res_model": "fedex.code.repo",
+            "view_mode": "form",
+            "target": "current",
+            "context": {"default_project_id": self.id},
+        }
 
     @api.model
     def cron_recompute_dates(self):
@@ -223,9 +254,54 @@ class FedexProjectMember(models.Model):
             if not profiles.get(rec.role_id.role_group, False):
                 raise ValidationError("The selected person's profile does not match the role group.")
 
+    @api.model
+    def _default_role_for_member(self, partner, association_type=None):
+        Role = self.env["fedex.project.role"]
+        if not partner:
+            return Role.browse()
+        assoc_map = {
+            "lead_professor": ("faculty", "Supervisor"),
+            "co_pi": ("faculty", "Co-supervisor"),
+            "researcher": ("student", "Researcher"),
+            "phd_student": ("student", "Researcher"),
+            "mtech_student": ("student", "Researcher"),
+            "btech_student": ("student", "Intern"),
+            "postdoc_researcher": ("student", "Researcher"),
+        }
+        preferred_group, preferred_name = assoc_map.get(association_type, (None, None))
+        if partner.is_faculty and preferred_group in (None, "faculty"):
+            role = Role.search([("role_group", "=", "faculty"), ("name", "=", preferred_name or "Supervisor")], limit=1)
+            return role or Role.search([("role_group", "=", "faculty")], limit=1)
+        if partner.is_staff and preferred_group in (None, "staff"):
+            return Role.search([("role_group", "=", "staff")], limit=1)
+        if partner.is_student:
+            role = Role.search([("role_group", "=", "student"), ("name", "=", preferred_name or "Researcher")], limit=1)
+            return role or Role.search([("role_group", "=", "student")], limit=1)
+        if partner.is_faculty:
+            return Role.search([("role_group", "=", "faculty")], limit=1)
+        if partner.is_staff:
+            return Role.search([("role_group", "=", "staff")], limit=1)
+        return Role.browse()
+
+    @api.onchange("partner_id", "association_type")
+    def _onchange_partner_or_association(self):
+        if self.partner_id:
+            role = self._default_role_for_member(self.partner_id, self.association_type)
+            if role:
+                self.role_id = role
+
     @api.model_create_multi
     def create(self, vals_list):
-        recs = super().create(vals_list)
+        prepared = []
+        for vals in vals_list:
+            vals = dict(vals)
+            if not vals.get("role_id") and vals.get("partner_id"):
+                partner = self.env["res.partner"].browse(vals["partner_id"])
+                role = self._default_role_for_member(partner, vals.get("association_type"))
+                if role:
+                    vals["role_id"] = role.id
+            prepared.append(vals)
+        recs = super().create(prepared)
         self.env["fedex.document.requirement"]._sync_requirements(recs)
         return recs
 

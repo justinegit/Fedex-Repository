@@ -10,7 +10,8 @@
           <group>
             <group>
               <field name="project_id"/>
-              <field name="role_id"/>
+              <field name="association_type"/>
+              <field name="role_id" placeholder="Auto-assigned from profile"/>
               <field name="partner_ids" widget="many2many_tags_avatar" domain="[('id', 'in', available_partner_ids)]"/>
             </group>
             <group>

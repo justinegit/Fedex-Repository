@@ -3,6 +3,7 @@ from . import master
 from . import people
 from . import project
 from . import document
+from . import code_repo
 from . import alert
 from . import settings
 from . import research_extension

@@ -326,6 +326,206 @@ $fedex-scope: '.o_web_client.o_fedex_app, .o_web_client:has(.o_main_navbar [data
     border-color: rgba(77, 20, 140, .28);
     box-shadow: 0 8px 20px rgba(77, 20, 140, .08);
   }
+
+  /* GitHub-like Code Repository Explorer */
+  .fedex-code-explorer {
+    border: 1px solid var(--fedex-line);
+    border-radius: 14px;
+    background: #fff;
+    overflow: hidden;
+  }
+  .fedex-code-empty {
+    padding: 3rem 1.5rem;
+    text-align: center;
+    background: #faf8fc;
+  }
+  .fedex-code-shell {
+    display: grid;
+    grid-template-columns: 280px minmax(0, 1fr);
+    min-height: 460px;
+  }
+  .fedex-code-sidebar {
+    border-right: 1px solid var(--fedex-line);
+    background: #faf8fc;
+    display: flex;
+    flex-direction: column;
+    max-height: 680px;
+  }
+  .fedex-code-sidebar-top {
+    padding: 12px;
+    border-bottom: 1px solid var(--fedex-line);
+    background: #fff;
+  }
+  .fedex-branch-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: .78rem;
+    font-weight: 650;
+    background: var(--fedex-purple-soft);
+    color: var(--fedex-purple);
+    border: 1px solid var(--fedex-line);
+  }
+  .fedex-code-tree {
+    padding: 8px;
+    overflow-y: auto;
+    flex: 1 1 auto;
+  }
+  .fedex-tree-children {
+    padding-left: 14px;
+    border-left: 1px dashed rgba(77, 20, 140, .14);
+    margin-left: 9px;
+  }
+  .fedex-tree-item {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    padding: 5px 8px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--fedex-ink);
+    font-size: .84rem;
+    text-align: left;
+    cursor: pointer;
+    transition: background .12s ease;
+  }
+  .fedex-tree-item:hover {
+    background: rgba(77, 20, 140, .06);
+  }
+  .fedex-tree-item.is-active {
+    background: var(--fedex-purple-soft);
+    color: var(--fedex-purple-deep);
+    font-weight: 600;
+  }
+  .fedex-code-viewer {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    max-height: 680px;
+    background: #fff;
+  }
+  .fedex-code-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 14px;
+    background: #f7f4fb;
+    border-bottom: 1px solid var(--fedex-line);
+  }
+  .fedex-code-body {
+    overflow: auto;
+    flex: 1 1 auto;
+  }
+  .fedex-code-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: .82rem;
+    line-height: 1.5;
+  }
+  .fedex-code-table tr:hover td {
+    background: rgba(77, 20, 140, .03);
+  }
+  .fedex-ln {
+    width: 48px;
+    min-width: 48px;
+    padding: 0 10px;
+    text-align: right;
+    color: #9b92a6;
+    user-select: none;
+    border-right: 1px solid #efeaf5;
+    background: #fcfbfe;
+  }
+  .fedex-lc {
+    padding: 0 14px;
+  }
+  .fedex-lc pre {
+    margin: 0;
+    white-space: pre;
+    font-family: inherit;
+    font-size: inherit;
+    background: transparent;
+    border: 0;
+    padding: 0;
+  }
+  .fedex-md-doc,
+  .fedex-ipynb {
+    padding: 16px 20px;
+  }
+  .fedex-md-pre {
+    margin: 0;
+    white-space: pre-wrap;
+    font-family: inherit;
+    font-size: .92rem;
+    line-height: 1.6;
+    color: var(--fedex-ink);
+    background: transparent;
+    border: 0;
+  }
+  .fedex-ipynb-md {
+    padding: 10px 4px;
+  }
+  .fedex-ipynb-cell {
+    margin: 12px 0;
+    border: 1px solid #e6dff0;
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .fedex-ipynb-input {
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr);
+    background: #faf8fc;
+    padding: 10px 12px;
+    gap: 10px;
+  }
+  .fedex-ipynb-prompt {
+    font-family: ui-monospace, monospace;
+    font-size: .78rem;
+    color: var(--fedex-purple);
+    font-weight: 700;
+    padding-top: 2px;
+  }
+  .fedex-ipynb-code {
+    margin: 0;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: .82rem;
+    overflow-x: auto;
+    background: transparent;
+    border: 0;
+  }
+  .fedex-ipynb-outputs {
+    padding: 10px 14px 10px 94px;
+    border-top: 1px solid #efeaf5;
+    background: #fff;
+  }
+  .fedex-ipynb-out {
+    margin: 0;
+    font-family: ui-monospace, monospace;
+    font-size: .8rem;
+    white-space: pre-wrap;
+  }
+  .fedex-ipynb-err {
+    margin: 0;
+    font-family: ui-monospace, monospace;
+    font-size: .8rem;
+    color: #b42318;
+    background: #fef3f2;
+    padding: 8px;
+    border-radius: 6px;
+  }
+  @media (max-width: 900px) {
+    .fedex-code-shell {
+      grid-template-columns: 1fr;
+    }
+    .fedex-code-sidebar {
+      max-height: 260px;
+      border-right: 0;
+      border-bottom: 1px solid var(--fedex-line);
+    }
+  }
 }
 
 @supports (backdrop-filter: blur(16px)) {

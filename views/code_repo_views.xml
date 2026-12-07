@@ -1,0 +1,97 @@
+<odoo>
+  <data>
+    <record id="view_code_repo_search" model="ir.ui.view">
+      <field name="name">fedex.code.repo.search</field>
+      <field name="model">fedex.code.repo</field>
+      <field name="arch" type="xml">
+        <search>
+          <field name="name"/>
+          <field name="project_id"/>
+          <field name="partner_id"/>
+          <field name="source_type"/>
+          <filter name="zip_repos" string="ZIP Uploads" domain="[('source_type','=','zip')]"/>
+          <filter name="git_repos" string="Git / GitHub" domain="[('source_type','=','git')]"/>
+          <group expand="0" string="Group By">
+            <filter name="group_by_project" string="Project" context="{'group_by':'project_id'}"/>
+            <filter name="group_by_source" string="Source Type" context="{'group_by':'source_type'}"/>
+          </group>
+        </search>
+      </field>
+    </record>
+
+    <record id="view_code_repo_list" model="ir.ui.view">
+      <field name="name">fedex.code.repo.list</field>
+      <field name="model">fedex.code.repo</field>
+      <field name="arch" type="xml">
+        <list>
+          <field name="name"/>
+          <field name="project_id"/>
+          <field name="partner_id" widget="many2one_avatar"/>
+          <field name="source_type" widget="badge" decoration-info="source_type == 'git'" decoration-primary="source_type == 'zip'"/>
+          <field name="branch"/>
+          <field name="file_count"/>
+          <field name="total_size_kb" string="Size (KB)"/>
+          <field name="last_synced"/>
+          <button name="action_download_zip" type="object" string="Download ZIP" icon="fa-download" invisible="file_count == 0"/>
+        </list>
+      </field>
+    </record>
+
+    <record id="view_code_repo_form" model="ir.ui.view">
+      <field name="name">fedex.code.repo.form</field>
+      <field name="model">fedex.code.repo</field>
+      <field name="arch" type="xml">
+        <form>
+          <header>
+            <button name="action_extract_zip" type="object" string="Extract ZIP" class="btn-primary" invisible="source_type != 'zip' or not archive_file"/>
+            <button name="action_sync_git" type="object" string="Sync Repository" class="btn-primary" invisible="source_type != 'git'"/>
+            <button name="action_download_zip" type="object" string="Download ZIP" class="btn-secondary" invisible="file_count == 0"/>
+          </header>
+          <sheet>
+            <div class="oe_title">
+              <label for="name"/>
+              <h1>
+                <field name="name" placeholder="e.g. Routing Optimization Codebase"/>
+              </h1>
+            </div>
+            <group>
+              <group string="Repository Details">
+                <field name="project_id"/>
+                <field name="partner_id" widget="many2one_avatar"/>
+                <field name="source_type"/>
+                <field name="branch"/>
+              </group>
+              <group string="Source &amp; Snapshot">
+                <field name="archive_file" filename="archive_filename" invisible="source_type != 'zip'"/>
+                <field name="archive_filename" invisible="1"/>
+                <field name="repo_url" placeholder="https://github.com/owner/repository" invisible="source_type != 'git'"/>
+                <field name="file_count" readonly="1"/>
+                <field name="total_size_kb" string="Total Size (KB)" readonly="1"/>
+                <field name="last_synced" readonly="1"/>
+              </group>
+            </group>
+            <notebook>
+              <page string="Code Explorer" name="explorer">
+                <field name="explorer_state" widget="fedex_code_explorer" nolabel="1"/>
+              </page>
+              <page string="File Index" name="file_index">
+                <field name="file_ids" readonly="1">
+                  <list>
+                    <field name="path"/>
+                    <field name="extension"/>
+                    <field name="line_count"/>
+                    <field name="size_bytes"/>
+                  </list>
+                </field>
+              </page>
+              <page string="Notes" name="notes">
+                <field name="description" nolabel="1" placeholder="Architecture notes, setup steps, or execution instructions..."/>
+              </page>
+            </notebook>
+            <chatter/>
+          </sheet>
+        </form>
+      </field>
+    </record>
+  </data>
+</odoo>

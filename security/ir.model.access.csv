@@ -126,3 +126,17 @@ access_import_admin,Import Admin,model_fedex_import_wizard,fedex_repository.grou
 access_import_manager,Import Manager,model_fedex_import_wizard,fedex_repository.group_repository_manager,1,1,1,1
 access_import_preview_admin,Import Preview Admin,model_fedex_import_preview,fedex_repository.group_administrator,1,1,1,1
 access_import_preview_manager,Import Preview Manager,model_fedex_import_preview,fedex_repository.group_repository_manager,1,1,1,1
+access_code_repo_admin,Code Repo Admin,model_fedex_code_repo,fedex_repository.group_administrator,1,1,1,1
+access_code_repo_manager,Code Repo Manager,model_fedex_code_repo,fedex_repository.group_repository_manager,1,1,1,1
+access_code_repo_coordinator,Code Repo Coordinator,model_fedex_code_repo,fedex_repository.group_coordinator,1,1,1,1
+access_code_repo_faculty,Code Repo Faculty,model_fedex_code_repo,fedex_repository.group_faculty,1,1,1,0
+access_code_repo_student,Code Repo Student,model_fedex_code_repo,fedex_repository.group_student,1,1,1,0
+access_code_repo_management,Code Repo Management,model_fedex_code_repo,fedex_repository.group_management,1,0,0,0
+access_code_file_admin,Code File Admin,model_fedex_code_file,fedex_repository.group_administrator,1,1,1,1
+access_code_file_manager,Code File Manager,model_fedex_code_file,fedex_repository.group_repository_manager,1,1,1,1
+access_code_file_coordinator,Code File Coordinator,model_fedex_code_file,fedex_repository.group_coordinator,1,1,1,1
+access_code_file_faculty,Code File Faculty,model_fedex_code_file,fedex_repository.group_faculty,1,1,1,1
+access_code_file_student,Code File Student,model_fedex_code_file,fedex_repository.group_student,1,1,1,1
+access_code_file_management,Code File Management,model_fedex_code_file,fedex_repository.group_management,1,0,0,0
+access_create_user_admin,Create User Admin,model_fedex_create_user_wizard,fedex_repository.group_administrator,1,1,1,1
+access_create_user_manager,Create User Manager,model_fedex_create_user_wizard,fedex_repository.group_repository_manager,1,1,1,1

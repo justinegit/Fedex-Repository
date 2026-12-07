@@ -1,8 +1,70 @@
+from datetime import date
 from odoo import api, fields, models
 from odoo.exceptions import ValidationError
 
 
-class _FedexProfileMixin:
+class FedexProfileMixin(models.AbstractModel):
+    _name = "fedex.profile.mixin"
+    _description = "FedEx Profile Mixin"
+
+    user_id = fields.Many2one("res.users", compute="_compute_user_account", string="Login Account")
+    login_state = fields.Selection(
+        [("none", "No Login"), ("active", "Active"), ("inactive", "Inactive")],
+        compute="_compute_user_account",
+        string="Account Status",
+    )
+
+    @api.depends("partner_id", "partner_id.user_ids", "partner_id.user_ids.active")
+    def _compute_user_account(self):
+        for rec in self:
+            user = rec.partner_id.user_ids[:1]
+            rec.user_id = user.id if user else False
+            if not user:
+                rec.login_state = "none"
+            elif user.active:
+                rec.login_state = "active"
+            else:
+                rec.login_state = "inactive"
+
+    def action_create_user_account(self):
+        self.ensure_one()
+        role_map = {
+            "fedex.student": "student",
+            "fedex.faculty": "faculty",
+            "fedex.staff": "coordinator",
+        }
+        return {
+            "type": "ir.actions.act_window",
+            "name": "Manage Login Credentials",
+            "res_model": "fedex.create.user.wizard",
+            "view_mode": "form",
+            "target": "new",
+            "context": {
+                "default_partner_id": self.partner_id.id,
+                "default_name": self.name,
+                "default_login": self.email or "",
+                "default_role_type": role_map.get(self._name, "student"),
+            },
+        }
+
+    def action_upload_document(self):
+        self.ensure_one()
+        person_kind = {"fedex.student": "student", "fedex.faculty": "faculty", "fedex.staff": "staff"}.get(self._name, "all")
+        default_doc_type = self.env["fedex.document.type"].search(
+            [("scope", "=", "person"), ("applies_to_person", "in", (person_kind, "all")), ("active", "=", True)],
+            limit=1,
+        )
+        ctx = {"default_partner_id": self.partner_id.id}
+        if default_doc_type:
+            ctx["default_doc_type_id"] = default_doc_type.id
+        return {
+            "type": "ir.actions.act_window",
+            "name": "Upload Person Document",
+            "res_model": "fedex.document",
+            "view_mode": "form",
+            "target": "new",
+            "context": ctx,
+        }
     def _get_placeholder_filename(self, field=None):
         if field in ("image_1920", "image_1024", "image_512", "image_256", "image_128", "avatar_1920", "avatar_1024", "avatar_512", "avatar_256", "avatar_128"):
             return "base/static/img/avatar_grey.png"
@@ -46,7 +108,7 @@ class _FedexProfileMixin:
         return vals
 
 
-class FedexStudent(_FedexProfileMixin, models.Model):
+class FedexStudent(FedexProfileMixin, models.Model):
     _name = "fedex.student"
     _description = "FedEx Student"
     _inherits = {"res.partner": "partner_id"}
@@ -65,6 +127,8 @@ class FedexStudent(_FedexProfileMixin, models.Model):
     soft_skill_ids = fields.Many2many("fedex.skill", "fedex_student_soft_skill_rel", "student_id", "skill_id", domain=[("skill_type", "=", "soft")])
     domain_ids = fields.Many2many("fedex.skill", "fedex_student_domain_skill_rel", "student_id", "skill_id", domain=[("skill_type", "=", "domain")])
     status = fields.Selection([("applicant", "Applicant"), ("active", "Active"), ("completed", "Completed"), ("alumni", "Alumni")], default="applicant", required=True, tracking=True)
+    certificate_issued = fields.Boolean(string="Certificate Issued", tracking=True)
+    certificate_issue_date = fields.Date(string="Certificate Issue Date", tracking=True)
     active = fields.Boolean(default=True)
     member_ids = fields.Many2many("fedex.project.member", compute="_compute_related_records", string="Project Engagements")
     document_ids = fields.Many2many("fedex.document", compute="_compute_related_records", string="Documents")
@@ -140,6 +204,13 @@ class FedexStudent(_FedexProfileMixin, models.Model):
             if rec.department_id and rec.department_id.institution_id != rec.institution_id:
                 raise ValidationError("Department must belong to the selected institution.")
 
+    @api.onchange("certificate_issued")
+    def _onchange_certificate_issued(self):
+        if self.certificate_issued and not self.certificate_issue_date:
+            self.certificate_issue_date = date.today()
+        elif not self.certificate_issued:
+            self.certificate_issue_date = False
+
     def action_open_projects(self):
         self.ensure_one()
         return {"type": "ir.actions.act_window", "name": "Projects", "res_model": "fedex.project", "view_mode": "list,kanban,form", "domain": [("member_ids.partner_id", "=", self.partner_id.id)]}
@@ -149,7 +220,7 @@ class FedexStudent(_FedexProfileMixin, models.Model):
         return {"type": "ir.actions.act_window", "name": "Document Requirements", "res_model": "fedex.document.requirement", "view_mode": "list,form", "domain": [("partner_id", "=", self.partner_id.id), ("active", "=", True)]}
 
 
-class FedexFaculty(_FedexProfileMixin, models.Model):
+class FedexFaculty(FedexProfileMixin, models.Model):
     _name = "fedex.faculty"
     _description = "FedEx Faculty"
     _inherits = {"res.partner": "partner_id"}
@@ -195,12 +266,19 @@ class FedexFaculty(_FedexProfileMixin, models.Model):
             if rec.department_id and rec.department_id.institution_id != rec.institution_id:
                 raise ValidationError("Department must belong to the selected institution.")
 
+    @api.onchange("certificate_issued")
+    def _onchange_certificate_issued(self):
+        if self.certificate_issued and not self.certificate_issue_date:
+            self.certificate_issue_date = date.today()
+        elif not self.certificate_issued:
+            self.certificate_issue_date = False
+
     def action_open_projects(self):
         self.ensure_one()
         return {"type": "ir.actions.act_window", "name": "Projects", "res_model": "fedex.project", "view_mode": "list,kanban,form", "domain": ["|", ("supervisor_id", "=", self.id), ("member_ids.partner_id", "=", self.partner_id.id)]}
 
 
-class FedexStaff(_FedexProfileMixin, models.Model):
+class FedexStaff(FedexProfileMixin, models.Model):
     _name = "fedex.staff"
     _description = "FedEx Staff"
     _inherits = {"res.partner": "partner_id"}

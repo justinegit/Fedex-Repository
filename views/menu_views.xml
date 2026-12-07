@@ -5,7 +5,9 @@
 <record id="action_students" model="ir.actions.act_window"><field name="name">Students</field><field name="res_model">fedex.student</field><field name="view_mode">list,kanban,form</field><field name="search_view_id" ref="view_student_search"/></record>
 <record id="action_faculty" model="ir.actions.act_window"><field name="name">Faculty</field><field name="res_model">fedex.faculty</field><field name="view_mode">list,kanban,form</field><field name="search_view_id" ref="view_faculty_search"/></record>
 <record id="action_staff" model="ir.actions.act_window"><field name="name">Staff</field><field name="res_model">fedex.staff</field><field name="view_mode">list,kanban,form</field><field name="search_view_id" ref="view_staff_search"/></record>
-<record id="action_documents" model="ir.actions.act_window"><field name="name">Documents</field><field name="res_model">fedex.document</field><field name="view_mode">list,form</field><field name="search_view_id" ref="view_document_search"/></record>
+<record id="action_documents" model="ir.actions.act_window"><field name="name">All Documents</field><field name="res_model">fedex.document</field><field name="view_mode">list,form</field><field name="search_view_id" ref="view_document_search"/></record>
+<record id="action_missing_documents" model="ir.actions.act_window"><field name="name">Missing Documents</field><field name="res_model">fedex.document.requirement</field><field name="view_mode">list,form</field><field name="domain">[('active','=',True),('state','=','missing')]</field><field name="search_view_id" ref="view_requirement_search"/></record>
+<record id="action_code_repositories" model="ir.actions.act_window"><field name="name">Code Repositories</field><field name="res_model">fedex.code.repo</field><field name="view_mode">list,form</field><field name="search_view_id" ref="view_code_repo_search"/></record>
 <record id="action_dashboard_overdue_milestones" model="ir.actions.act_window"><field name="name">Overdue Milestones</field><field name="res_model">fedex.milestone</field><field name="view_mode">list,form</field><field name="domain">[('state','=','overdue')]</field><field name="search_view_id" ref="view_milestone_search"/></record>
 <record id="action_dashboard_active_interns" model="ir.actions.act_window"><field name="name">Active Interns</field><field name="res_model">fedex.project.member</field><field name="view_mode">list,form</field><field name="domain">[('state','=','active'),('is_internship','=',True)]</field><field name="search_view_id" ref="view_member_search"/></record>
 <record id="action_import_wizard" model="ir.actions.act_window"><field name="name">Import Data</field><field name="res_model">fedex.import.wizard</field><field name="view_mode">form</field><field name="target">new</field></record>
@@ -29,7 +31,10 @@
 <menuitem id="menu_students" parent="menu_people" name="Students" action="action_students"/>
 <menuitem id="menu_faculty" parent="menu_people" name="Faculty" action="action_faculty"/>
 <menuitem id="menu_staff" parent="menu_people" name="Staff" action="action_staff"/>
-<menuitem id="menu_documents" parent="menu_fedex_root" name="Documents" action="action_documents" sequence="30"/>
+<menuitem id="menu_documents" parent="menu_fedex_root" name="Documents" sequence="30"/>
+<menuitem id="menu_all_documents" parent="menu_documents" name="All Documents" action="action_documents" sequence="10"/>
+<menuitem id="menu_missing_documents" parent="menu_documents" name="Missing Documents" action="action_missing_documents" sequence="20"/>
+<menuitem id="menu_code_repositories" parent="menu_documents" name="Code Repositories" action="action_code_repositories" sequence="30"/>
 <menuitem id="menu_reports" parent="menu_fedex_root" name="Reports" sequence="40"/>
 <menuitem id="menu_active_projects" parent="menu_reports" name="Active Projects" action="action_active_projects"/>
 <menuitem id="menu_category_projects" parent="menu_reports" name="Projects by Category" action="action_category_projects"/>
